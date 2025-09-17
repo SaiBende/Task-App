@@ -1,25 +1,59 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 
-export default function TaskForm({ onAdd }: { onAdd: (task: any) => void }) {
+type Task = {
+  id: number
+  title: string
+  desc: string
+  tags: string[]
+}
+
+export default function TaskForm({
+  onAdd,
+  onUpdate,
+  editingTask,
+  clearEditing,
+}: {
+  onAdd: (task: Task) => void
+  onUpdate: (task: Task) => void
+  editingTask: Task | null
+  clearEditing: () => void
+}) {
   const [title, setTitle] = useState("")
   const [desc, setDesc] = useState("")
   const [tags, setTags] = useState("")
 
+  useEffect(() => {
+    if (editingTask) {
+      setTitle(editingTask.title)
+      setDesc(editingTask.desc)
+      setTags(editingTask.tags.join(", "))
+    }
+  }, [editingTask])
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    onAdd({
-      id: Date.now(),
+
+    const task: Task = {
+      id: editingTask ? editingTask.id : Date.now(),
       title,
       desc,
       tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
-    })
+    }
+
+    if (editingTask) {
+      onUpdate(task)
+    } else {
+      onAdd(task)
+    }
+
     setTitle("")
     setDesc("")
     setTags("")
+    clearEditing()
   }
 
   return (
@@ -42,7 +76,21 @@ export default function TaskForm({ onAdd }: { onAdd: (task: any) => void }) {
         value={tags}
         onChange={(e) => setTags(e.target.value)}
       />
-      <Button type="submit" className="w-full">Add Task</Button>
+      <div className="flex gap-2">
+        <Button type="submit" className="flex-1">
+          {editingTask ? "Update Task" : "Add Task"}
+        </Button>
+        {editingTask && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={clearEditing}
+            className="flex-1"
+          >
+            Cancel
+          </Button>
+        )}
+      </div>
     </form>
   )
 }
