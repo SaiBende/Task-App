@@ -1,6 +1,7 @@
 import { useState } from "react"
 import TaskForm from "./TaskForm"
 import TaskCard from "./TaskCard"
+import { Button } from "@/components/ui/button"
 
 type Task = {
   id: number
@@ -16,16 +17,18 @@ export default function TaskList() {
   ])
 
   const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const [filterTag, setFilterTag] = useState<string>("All")
 
   const addTask = (task: Task) => setTasks([...tasks, task])
+  const updateTask = (updated: Task) => setTasks(tasks.map((t) => (t.id === updated.id ? updated : t)))
+  const deleteTask = (id: number) => setTasks(tasks.filter((t) => t.id !== id))
 
-  const updateTask = (updated: Task) => {
-    setTasks(tasks.map((t) => (t.id === updated.id ? updated : t)))
-  }
+  // collect all unique tags
+  const allTags = Array.from(new Set(tasks.flatMap((t) => t.tags)))
 
-  const deleteTask = (id: number) => {
-    setTasks(tasks.filter((t) => t.id !== id))
-  }
+  // filter tasks
+  const filteredTasks =
+    filterTag === "All" ? tasks : tasks.filter((t) => t.tags.includes(filterTag))
 
   return (
     <div className="p-6 flex flex-col items-center gap-8">
@@ -35,8 +38,29 @@ export default function TaskList() {
         editingTask={editingTask}
         clearEditing={() => setEditingTask(null)}
       />
+
+      {/* Tag Filter Buttons */}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant={filterTag === "All" ? "default" : "outline"}
+          onClick={() => setFilterTag("All")}
+        >
+          All
+        </Button>
+        {allTags.map((tag) => (
+          <Button
+            key={tag}
+            variant={filterTag === tag ? "default" : "outline"}
+            onClick={() => setFilterTag(tag)}
+          >
+            {tag}
+          </Button>
+        ))}
+      </div>
+
+      {/* Task Cards */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-6xl">
-        {tasks.map((task) => (
+        {filteredTasks.map((task) => (
           <TaskCard
             key={task.id}
             task={task}
