@@ -1,42 +1,44 @@
-import { useState } from "react"
-import TaskForm from "./TaskForm"
-import TaskCard from "./TaskCard"
-import { Button } from "@/components/ui/button"
+import { useState, useEffect } from "react";
+import TaskForm from "./TaskForm";
+import TaskCard from "./TaskCard";
+import { Button } from "@/components/ui/button";
+import { getTasks} from "../api"; // Axios API
 
 type Task = {
-  id: number
+  _id: string
   title: string
   desc: string
   tags: string[]
 }
 
 export default function TaskList() {
-  const [tasks, setTasks] = useState<Task[]>([
-    { id: 1, title: "Learn React", desc: "Practice components & state", tags: ["React", "Frontend"] },
-    { id: 2, title: "API Design", desc: "Work on Express API", tags: ["Node", "Backend"] },
-  ])
-
+  const [tasks, setTasks] = useState<Task[]>([])
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [filterTag, setFilterTag] = useState<string>("All")
+  // Fetch tasks from backend
+  const fetchTasks = async () => {
+    const data = await getTasks();
+    setTasks(data);
+  };
 
-  const addTask = (task: Task) => setTasks([...tasks, task])
-  const updateTask = (updated: Task) => setTasks(tasks.map((t) => (t.id === updated.id ? updated : t)))
-  const deleteTask = (id: number) => setTasks(tasks.filter((t) => t.id !== id))
+  useEffect(() => {
+    fetchTasks();
+  }, []);
 
-  // collect all unique tags
+  // Collect unique tags
   const allTags = Array.from(new Set(tasks.flatMap((t) => t.tags)))
 
-  // filter tasks
+  // Filtered tasks
   const filteredTasks =
     filterTag === "All" ? tasks : tasks.filter((t) => t.tags.includes(filterTag))
 
   return (
     <div className="p-6 flex flex-col items-center gap-8">
+      {/* Task Form */}
       <TaskForm
-        onAdd={addTask}
-        onUpdate={updateTask}
         editingTask={editingTask}
         clearEditing={() => setEditingTask(null)}
+        onAction={fetchTasks} // refresh after add/update
       />
 
       {/* Tag Filter Buttons */}
@@ -62,13 +64,12 @@ export default function TaskList() {
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-6xl">
         {filteredTasks.map((task) => (
           <TaskCard
-            key={task.id}
+            key={task._id}
             task={task}
-            onEdit={(t) => setEditingTask(t)}
-            onDelete={deleteTask}
+            onAction={fetchTasks} // refresh list after edit/delete
           />
         ))}
       </div>
     </div>
-  )
+  );
 }
